@@ -14,7 +14,7 @@
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-800 pb-4">
       <div>
         <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Security Operations Dashboard</h1>
-        <p id="statusText" class="text-slate-400 text-sm mt-0.5">Loading live Google Sheet data...</p>
+        <p id="statusText" class="text-slate-400 text-sm mt-0.5">Connecting to Company Apps Script...</p>
       </div>
       <div class="flex flex-wrap gap-2.5">
         <select id="regionFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
@@ -23,10 +23,18 @@
         <select id="monthFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
           <option value="ALL">All Months</option>
         </select>
-        <button onclick="fetchLiveData()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium transition">
+        <button onclick="loadFromAppsScript()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium transition">
           Refresh
         </button>
       </div>
+    </div>
+
+    <!-- Auth Fallback Banner -->
+    <div id="authNotice" class="hidden bg-amber-950/60 border border-amber-700 text-amber-200 p-4 rounded-xl mb-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <span class="text-sm">Company Google session not detected. Click <strong>Authorize Session</strong> once in a new tab, then click Refresh.</span>
+      <a id="authLink" href="#" target="_blank" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-lg whitespace-nowrap">
+        Authorize Session
+      </a>
     </div>
 
     <!-- KPI Cards -->
@@ -71,7 +79,7 @@
       </div>
     </div>
 
-    <!-- Open Observations (Full Width for Description Readability) -->
+    <!-- Open Observations (Full Width with Description) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Open Security Observations</h2>
       <table class="w-full text-left text-sm">
@@ -88,7 +96,7 @@
       </table>
     </div>
 
-    <!-- Recent Filtered Incidents -->
+    <!-- Incident Log -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Incident Log</h2>
       <table class="w-full text-left text-sm">
@@ -106,26 +114,48 @@
   </div>
 
   <script>
-    let rawIncidents = [];
-    let rawKpis = [];
-    let rawObservations = [];
-    let charts = {};
+    // =========================================================================
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (/exec) INSIDE THE QUOTES BELOW
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/a/macros/nesmapartners.com/s/AKfycbwMymOst3JfuKoDbL85RaBlNTNnUAm08Zwr_wvV4J9eolS9SciGhdMxhNpeZKC44NcK/exec";
 
-    function fetchLiveData() {
-      document.getElementById("statusText").textContent = "Syncing with Google Sheets...";
-      google.script.run
-        .withSuccessHandler(function(data) {
-          rawIncidents = data.incidents || [];
-          rawKpis = data.kpis || [];
-          rawObservations = data.observations || [];
-          document.getElementById("statusText").textContent = "Live data synced • Last updated " + new Date().toLocaleTimeString();
-          populateFilters();
-          renderDashboard();
-        })
-        .withFailureHandler(function(err) {
-          document.getElementById("statusText").textContent = "Error loading data: " + err.message;
-        })
-        .getDashboardData();
+    let rawIncidents = [], rawKpis = [], rawObservations = [], charts = {};
+    document.getElementById("authLink").href = APPS_SCRIPT_URL;
+
+    function loadFromAppsScript() {
+      document.getElementById("statusText").textContent = "Syncing with Apps Script...";
+      document.getElementById("authNotice").classList.add("hidden");
+
+      const callbackName = "gsCallback_" + Date.now();
+      const script = document.createElement("script");
+      let loaded = false;
+
+      window[callbackName] = function(data) {
+        loaded = true;
+        rawIncidents = data.incidents || [];
+        rawKpis = data.kpis || [];
+        rawObservations = data.observations || [];
+        document.getElementById("statusText").textContent = "Connected to Company Sheet • Updated " + new Date().toLocaleTimeString();
+        populateFilters();
+        renderDashboard();
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.onerror = function() {
+        document.getElementById("statusText").textContent = "Connection blocked — company login required.";
+        document.getElementById("authNotice").classList.remove("hidden");
+      };
+
+      setTimeout(() => {
+        if (!loaded) {
+          document.getElementById("statusText").textContent = "Awaiting company session authorization...";
+          document.getElementById("authNotice").classList.remove("hidden");
+        }
+      }, 4000);
+
+      script.src = `${APPS_SCRIPT_URL}?callback=${callbackName}`;
+      document.body.appendChild(script);
     }
 
     function populateFilters() {
@@ -137,10 +167,8 @@
       const regions = [...new Set(rawIncidents.map(r => (r["Region"] || "").trim()).filter(Boolean))].sort();
       const months = [...new Set(rawIncidents.map(r => (r["Month"] || "").trim()).filter(Boolean))];
 
-      regionSel.innerHTML = '<option value="ALL">All Regions</option>' +
-        regions.map(r => `<option value="${r}">${r}</option>`).join("");
-      monthSel.innerHTML = '<option value="ALL">All Months</option>' +
-        months.map(m => `<option value="${m}">${m}</option>`).join("");
+      regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
+      monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
 
       if (regions.includes(currentReg)) regionSel.value = currentReg;
       if (months.includes(currentMon)) monthSel.value = currentMon;
@@ -150,44 +178,36 @@
     }
 
     function renderDashboard() {
-      const selectedRegion = document.getElementById("regionFilter").value;
-      const selectedMonth = document.getElementById("monthFilter").value;
+      const reg = document.getElementById("regionFilter").value;
+      const mon = document.getElementById("monthFilter").value;
 
-      // Filter Incidents
-      const filteredIncidents = rawIncidents.filter(row => {
-        const matchReg = selectedRegion === "ALL" || (row["Region"] || "").trim().toUpperCase() === selectedRegion.toUpperCase();
-        const matchMon = selectedMonth === "ALL" || (row["Month"] || "").trim() === selectedMonth;
-        return matchReg && matchMon;
-      });
+      const filtered = rawIncidents.filter(r =>
+        (reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()) &&
+        (mon === "ALL" || (r["Month"] || "").trim() === mon)
+      );
 
-      document.getElementById("kpiTotalIncidents").textContent = filteredIncidents.length;
+      document.getElementById("kpiTotalIncidents").textContent = filtered.length;
 
-      // Group Incidents
-      const typeCounts = {};
-      const regionCounts = {};
-      filteredIncidents.forEach(r => {
+      const types = {}, regions = {};
+      filtered.forEach(r => {
         const t = (r["Type of Incident"] || "Others").trim();
-        const reg = (r["Region"] || "Unknown").trim();
-        typeCounts[t] = (typeCounts[t] || 0) + 1;
-        regionCounts[reg] = (regionCounts[reg] || 0) + 1;
+        const g = (r["Region"] || "Unknown").trim();
+        types[t] = (types[t] || 0) + 1;
+        regions[g] = (regions[g] || 0) + 1;
       });
 
-      drawChart("incidentTypeChart", "doughnut", Object.keys(typeCounts), Object.values(typeCounts), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
-      drawChart("incidentRegionChart", "bar", Object.keys(regionCounts), Object.values(regionCounts), "Incidents", "#6366f1");
+      drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
+      drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
 
-      // KPI Trend
       const monthCols = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26","Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"];
-      const filteredKpis = rawKpis.filter(r => selectedRegion === "ALL" || (r["REGION"] || "").trim().toUpperCase() === selectedRegion.toUpperCase());
+      const filteredKpis = rawKpis.filter(r => reg === "ALL" || (r["REGION"] || "").trim().toUpperCase() === reg.toUpperCase());
 
       let totalPct = 0, pctCount = 0;
       const monthlyAverages = monthCols.map(col => {
         let sum = 0, count = 0;
         filteredKpis.forEach(r => {
           const val = parseFloat((r[col] || "").replace("%", ""));
-          if (!isNaN(val) && val > 0) {
-            sum += val; count++;
-            totalPct += val; pctCount++;
-          }
+          if (!isNaN(val) && val > 0) { sum += val; count++; totalPct += val; pctCount++; }
         });
         return count ? (sum / count).toFixed(1) : 0;
       });
@@ -195,7 +215,6 @@
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
 
-      // Observations (handles both "Days Observation" and truncated "Days O" headers)
       const openObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
       const closedObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
       document.getElementById("kpiOpenObs").textContent = openObs.length;
@@ -215,8 +234,7 @@
         `;
       }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No open observations</td></tr>';
 
-      // Incident Log Table (Top 25)
-      document.getElementById("incidentTable").innerHTML = filteredIncidents.slice(0, 25).map(r => `
+      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => `
         <tr class="hover:bg-slate-800/50">
           <td class="py-2.5 px-3 font-medium text-slate-200">${r["Project / Camps"] || ""}</td>
           <td class="py-2.5 px-3 text-slate-400">${r["Region"] || ""}</td>
@@ -229,12 +247,12 @@
     function drawChart(id, type, labels, data, label, colors) {
       if (charts[id]) charts[id].destroy();
       charts[id] = new Chart(document.getElementById(id), {
-        type: type,
+        type,
         data: {
-          labels: labels,
+          labels,
           datasets: [{
-            label: label,
-            data: data,
+            label,
+            data,
             backgroundColor: colors,
             borderColor: Array.isArray(colors) ? "#0f172a" : colors,
             borderWidth: 2,
@@ -254,7 +272,7 @@
       });
     }
 
-    window.onload = fetchLiveData;
+    window.onload = loadFromAppsScript;
   </script>
 </body>
 </html>
