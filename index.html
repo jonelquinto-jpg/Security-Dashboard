@@ -3,172 +3,197 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Security Dashboard</title>
+  <title>Security Operations Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
-<body class="bg-slate-900 text-slate-100 font-sans p-6">
+<body class="bg-slate-950 text-slate-100 font-sans p-4 md:p-6">
 
   <div class="max-w-7xl mx-auto">
     <!-- Header & Filters -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-700 pb-4">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-800 pb-4">
       <div>
-        <h1 class="text-3xl font-bold text-white">Security Operations Dashboard</h1>
-        <p class="text-slate-400 text-sm">Live data synced from Google Sheets</p>
+        <h1 class="text-2xl md:text-3xl font-bold text-white">Security Operations Dashboard</h1>
+        <p id="statusText" class="text-slate-400 text-sm mt-0.5">Connecting to Company Apps Script...</p>
       </div>
-      <div class="flex flex-wrap gap-3">
-        <select id="regionFilter" class="bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm">
+      <div class="flex flex-wrap gap-2.5">
+        <select id="regionFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
           <option value="ALL">All Regions</option>
         </select>
-        <select id="monthFilter" class="bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm">
+        <select id="monthFilter" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
           <option value="ALL">All Months</option>
         </select>
-        <button onclick="loadAllData()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded text-sm font-medium">
-          Refresh Data
+        <button onclick="loadFromAppsScript()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium">
+          Refresh
         </button>
       </div>
     </div>
 
-    <!-- KPI Summary Cards -->
+    <!-- Auth Fallback Banner (if browser blocks 3rd-party Google session cookie) -->
+    <div id="authNotice" class="hidden bg-amber-950/60 border border-amber-700 text-amber-200 p-4 rounded-xl mb-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <span class="text-sm">Company Google session not detected. Click <strong>Authorize Session</strong> once in a new tab, then click Refresh.</span>
+      <a id="authLink" href="#" target="_blank" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-lg whitespace-nowrap">
+        Authorize Session
+      </a>
+    </div>
+
+    <!-- KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <p class="text-slate-400 text-xs uppercase font-semibold">Total Incidents</p>
         <p id="kpiTotalIncidents" class="text-3xl font-bold text-white mt-1">--</p>
       </div>
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-        <p class="text-slate-400 text-xs uppercase font-semibold">Average KPI Compliance</p>
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+        <p class="text-slate-400 text-xs uppercase font-semibold">Avg KPI Compliance</p>
         <p id="kpiAvgScore" class="text-3xl font-bold text-emerald-400 mt-1">--%</p>
       </div>
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <p class="text-slate-400 text-xs uppercase font-semibold">Open Observations</p>
         <p id="kpiOpenObs" class="text-3xl font-bold text-amber-400 mt-1">--</p>
       </div>
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <p class="text-slate-400 text-xs uppercase font-semibold">Closed Observations</p>
         <p id="kpiClosedObs" class="text-3xl font-bold text-sky-400 mt-1">--</p>
       </div>
     </div>
 
-    <!-- Charts Grid -->
+    <!-- Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-        <h2 class="text-lg font-semibold mb-3">Incidents by Type</h2>
-        <canvas id="incidentTypeChart" height="140"></canvas>
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+        <h2 class="text-base font-semibold mb-4">Incidents by Type</h2>
+        <div class="h-64"><canvas id="incidentTypeChart"></canvas></div>
       </div>
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
-        <h2 class="text-lg font-semibold mb-3">Incidents by Region</h2>
-        <canvas id="incidentRegionChart" height="140"></canvas>
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+        <h2 class="text-base font-semibold mb-4">Incidents by Region</h2>
+        <div class="h-64"><canvas id="incidentRegionChart"></canvas></div>
       </div>
-      <div class="bg-slate-800 p-5 rounded-xl border border-slate-700 lg:col-span-2">
-        <h2 class="text-lg font-semibold mb-3">Monthly KPI Compliance Trend (2026)</h2>
-        <canvas id="kpiTrendChart" height="90"></canvas>
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 lg:col-span-2">
+        <h2 class="text-base font-semibold mb-4">Monthly KPI Compliance Trend (2026)</h2>
+        <div class="h-64"><canvas id="kpiTrendChart"></canvas></div>
       </div>
     </div>
 
-    <!-- Open Observations Table -->
-    <div class="bg-slate-800 p-5 rounded-xl border border-slate-700 overflow-x-auto">
-      <h2 class="text-lg font-semibold mb-3">Open Security Observations</h2>
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-slate-700 text-slate-400">
-          <tr>
-            <th class="py-2 px-3">Cost Center & Project</th>
-            <th class="py-2 px-3">Date</th>
-            <th class="py-2 px-3">Days Open</th>
-            <th class="py-2 px-3">Status</th>
-          </tr>
-        </thead>
-        <tbody id="openObsTable" class="divide-y divide-slate-700"></tbody>
-      </table>
+    <!-- Tables -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+        <h2 class="text-base font-semibold mb-3">Open Security Observations</h2>
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="py-2.5 px-3">Project / Cost Center</th>
+              <th class="py-2.5 px-3">Date</th>
+              <th class="py-2.5 px-3">Days Open</th>
+              <th class="py-2.5 px-3">Status</th>
+            </tr>
+          </thead>
+          <tbody id="openObsTable" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+        <h2 class="text-base font-semibold mb-3">Incident Log</h2>
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="py-2.5 px-3">Project / Camp</th>
+              <th class="py-2.5 px-3">Region</th>
+              <th class="py-2.5 px-3">Month</th>
+              <th class="py-2.5 px-3">Type</th>
+            </tr>
+          </thead>
+          <tbody id="incidentTable" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    // 1. PASTE YOUR 3 PUBLISHED GOOGLE SHEET CSV LINKS HERE
-    const INCIDENT_CSV_URL = "https://docs.google.com/spreadsheets/d/1TblLI6TMrReQ-fRE5TkbH1XT6asozveEHKFPdMQfPRk/edit?gid=0#gid=0";
-    const KPI_CSV_URL = "https://docs.google.com/spreadsheets/d/1TblLI6TMrReQ-fRE5TkbH1XT6asozveEHKFPdMQfPRk/edit?gid=271574610#gid=271574610";
-    const OBSERVATION_CSV_URL = "https://docs.google.com/spreadsheets/d/1TblLI6TMrReQ-fRE5TkbH1XT6asozveEHKFPdMQfPRk/edit?gid=1843966615#gid=1843966615";
+    // PASTE YOUR APPS SCRIPT WEB APP URL HERE
+    const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
 
-    let rawIncidents = [];
-    let rawKpis = [];
-    let rawObservations = [];
-    let charts = {};
+    let rawIncidents = [], rawKpis = [], rawObservations = [], charts = {};
+    document.getElementById("authLink").href = APPS_SCRIPT_URL;
 
-    function fetchCSV(url) {
-      return new Promise((resolve) => {
-        Papa.parse(url, {
-          download: true,
-          header: true,
-          skipEmptyLines: true,
-          complete: (results) => resolve(results.data)
-        });
-      });
-    }
+    function loadFromAppsScript() {
+      document.getElementById("statusText").textContent = "Syncing with Apps Script...";
+      document.getElementById("authNotice").classList.add("hidden");
 
-    async function loadAllData() {
-      [rawIncidents, rawKpis, rawObservations] = await Promise.all([
-        fetchCSV(INCIDENT_CSV_URL),
-        fetchCSV(KPI_CSV_URL),
-        fetchCSV(OBSERVATION_CSV_URL)
-      ]);
-      populateFilters();
-      renderDashboard();
+      const callbackName = "gsCallback_" + Date.now();
+      const script = document.createElement("script");
+      let loaded = false;
+
+      window[callbackName] = function(data) {
+        loaded = true;
+        rawIncidents = data.incidents || [];
+        rawKpis = data.kpis || [];
+        rawObservations = data.observations || [];
+        document.getElementById("statusText").textContent = "Connected to Company Sheet • Updated " + new Date().toLocaleTimeString();
+        populateFilters();
+        renderDashboard();
+        delete window[callbackName];
+        script.remove();
+      };
+
+      script.onerror = function() {
+        document.getElementById("statusText").textContent = "Connection blocked — company login required.";
+        document.getElementById("authNotice").classList.remove("hidden");
+      };
+
+      // Timeout fallback if Google redirects to login screen
+      setTimeout(() => {
+        if (!loaded) {
+          document.getElementById("statusText").textContent = "Awaiting company session authorization...";
+          document.getElementById("authNotice").classList.remove("hidden");
+        }
+      }, 4000);
+
+      script.src = `${APPS_SCRIPT_URL}?callback=${callbackName}`;
+      document.body.appendChild(script);
     }
 
     function populateFilters() {
       const regionSel = document.getElementById("regionFilter");
       const monthSel = document.getElementById("monthFilter");
-      const regions = [...new Set(rawIncidents.map(r => r["Region"]?.trim()).filter(Boolean))].sort();
-      const months = [...new Set(rawIncidents.map(r => r["Month"]?.trim()).filter(Boolean))];
+      const regions = [...new Set(rawIncidents.map(r => (r["Region"] || "").trim()).filter(Boolean))].sort();
+      const months = [...new Set(rawIncidents.map(r => (r["Month"] || "").trim()).filter(Boolean))];
 
-      regionSel.innerHTML = '<option value="ALL">All Regions</option>' +
-        regions.map(r => `<option value="${r}">${r}</option>`).join("");
-      monthSel.innerHTML = '<option value="ALL">All Months</option>' +
-        months.map(m => `<option value="${m}">${m}</option>`).join("");
-
+      regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
+      monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
       regionSel.onchange = renderDashboard;
       monthSel.onchange = renderDashboard;
     }
 
     function renderDashboard() {
-      const selectedRegion = document.getElementById("regionFilter").value;
-      const selectedMonth = document.getElementById("monthFilter").value;
+      const reg = document.getElementById("regionFilter").value;
+      const mon = document.getElementById("monthFilter").value;
 
-      // Filter Incidents
-      const filteredIncidents = rawIncidents.filter(row => {
-        const matchReg = selectedRegion === "ALL" || (row["Region"] || "").trim().toUpperCase() === selectedRegion.toUpperCase();
-        const matchMon = selectedMonth === "ALL" || (row["Month"] || "").trim() === selectedMonth;
-        return matchReg && matchMon;
+      const filtered = rawIncidents.filter(r =>
+        (reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()) &&
+        (mon === "ALL" || (r["Month"] || "").trim() === mon)
+      );
+
+      document.getElementById("kpiTotalIncidents").textContent = filtered.length;
+
+      const types = {}, regions = {};
+      filtered.forEach(r => {
+        const t = (r["Type of Incident"] || "Others").trim();
+        const g = (r["Region"] || "Unknown").trim();
+        types[t] = (types[t] || 0) + 1;
+        regions[g] = (regions[g] || 0) + 1;
       });
 
-      document.getElementById("kpiTotalIncidents").textContent = filteredIncidents.length;
+      drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
+      drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
 
-      // Group Incidents by Type & Region
-      const typeCounts = {};
-      const regionCounts = {};
-      filteredIncidents.forEach(r => {
-        const t = (r["Type of Incident"] || "Other").trim();
-        const reg = (r["Region"] || "Unknown").trim();
-        typeCounts[t] = (typeCounts[t] || 0) + 1;
-        regionCounts[reg] = (regionCounts[reg] || 0) + 1;
-      });
-
-      drawChart("incidentTypeChart", "doughnut", Object.keys(typeCounts), Object.values(typeCounts), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
-      drawChart("incidentRegionChart", "bar", Object.keys(regionCounts), Object.values(regionCounts), "Incidents", "#6366f1");
-
-      // KPI Monthly Trend (Jan-26 to Dec-26)
       const monthCols = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26","Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"];
-      const filteredKpis = rawKpis.filter(r => selectedRegion === "ALL" || (r["REGION"] || "").trim().toUpperCase() === selectedRegion.toUpperCase());
+      const filteredKpis = rawKpis.filter(r => reg === "ALL" || (r["REGION"] || "").trim().toUpperCase() === reg.toUpperCase());
 
       let totalPct = 0, pctCount = 0;
       const monthlyAverages = monthCols.map(col => {
         let sum = 0, count = 0;
         filteredKpis.forEach(r => {
           const val = parseFloat((r[col] || "").replace("%", ""));
-          if (!isNaN(val) && val > 0) {
-            sum += val; count++;
-            totalPct += val; pctCount++;
-          }
+          if (!isNaN(val) && val > 0) { sum += val; count++; totalPct += val; pctCount++; }
         });
         return count ? (sum / count).toFixed(1) : 0;
       });
@@ -176,48 +201,58 @@
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
 
-      // Observations Summary & Open Table
       const openObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
       const closedObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
       document.getElementById("kpiOpenObs").textContent = openObs.length;
       document.getElementById("kpiClosedObs").textContent = closedObs.length;
 
       document.getElementById("openObsTable").innerHTML = openObs.map(r => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${r["Cost Center & Project Names"] || ""}</td>
-          <td class="py-2 px-3">${r["Date"] || ""}</td>
-          <td class="py-2 px-3 text-amber-400 font-bold">${r["Days Observation"] || "0"} days</td>
-          <td class="py-2 px-3"><span class="bg-red-500/20 text-red-300 px-2 py-0.5 rounded text-xs">Open</span></td>
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-2.5 px-3 font-medium">${r["Cost Center & Project Names"] || ""}</td>
+          <td class="py-2.5 px-3 text-slate-400">${r["Date"] || ""}</td>
+          <td class="py-2.5 px-3 text-amber-400 font-semibold">${r["Days Observation"] || "0"}d</td>
+          <td class="py-2.5 px-3"><span class="bg-red-500/20 text-red-300 px-2 py-0.5 rounded text-xs">Open</span></td>
         </tr>
-      `).join("");
+      `).join("") || '<tr><td colspan="4" class="py-4 text-center text-slate-500">No open observations</td></tr>';
+
+      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-2.5 px-3 font-medium">${r["Project / Camps"] || ""}</td>
+          <td class="py-2.5 px-3 text-slate-400">${r["Region"] || ""}</td>
+          <td class="py-2.5 px-3 text-slate-400">${r["Month"] || ""}</td>
+          <td class="py-2.5 px-3"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${r["Type of Incident"] || ""}</span></td>
+        </tr>
+      `).join("") || '<tr><td colspan="4" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
     }
 
     function drawChart(id, type, labels, data, label, colors) {
       if (charts[id]) charts[id].destroy();
       charts[id] = new Chart(document.getElementById(id), {
-        type: type,
+        type,
         data: {
-          labels: labels,
+          labels,
           datasets: [{
-            label: label,
-            data: data,
+            label,
+            data,
             backgroundColor: colors,
-            borderColor: Array.isArray(colors) ? "#1e293b" : colors,
+            borderColor: Array.isArray(colors) ? "#0f172a" : colors,
             borderWidth: 2,
             tension: 0.3
           }]
         },
         options: {
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { labels: { color: "#cbd5e1" } } },
           scales: type === "doughnut" ? {} : {
-            x: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" }, beginAtZero: true }
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" }, beginAtZero: true }
           }
         }
       });
     }
 
-    loadAllData();
+    window.onload = loadFromAppsScript;
   </script>
 </body>
 </html>
