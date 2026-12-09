@@ -71,13 +71,14 @@
       </div>
     </div>
 
-    <!-- Open Observations (Full Width with Description) -->
+    <!-- Open Observations (Includes Region & Description) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Open Security Observations</h2>
       <table class="w-full text-left text-sm">
         <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
           <tr>
             <th class="py-2.5 px-3 whitespace-nowrap">Project / Cost Center</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Region</th>
             <th class="py-2.5 px-3 whitespace-nowrap">Date</th>
             <th class="py-2.5 px-3">Observation Description</th>
             <th class="py-2.5 px-3 whitespace-nowrap">Days Open</th>
@@ -88,16 +89,17 @@
       </table>
     </div>
 
-    <!-- Incident Log -->
+    <!-- Incident Log (Includes Description of Security Accident) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Incident Log</h2>
       <table class="w-full text-left text-sm">
         <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
           <tr>
-            <th class="py-2.5 px-3">Project / Camp</th>
-            <th class="py-2.5 px-3">Region</th>
-            <th class="py-2.5 px-3">Month</th>
-            <th class="py-2.5 px-3">Type</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Project / Camp</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Region</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Month</th>
+            <th class="py-2.5 px-3 whitespace-nowrap">Type</th>
+            <th class="py-2.5 px-3">Description of Security Accident</th>
           </tr>
         </thead>
         <tbody id="incidentTable" class="divide-y divide-slate-800"></tbody>
@@ -146,7 +148,10 @@
       const currentReg = regionSel.value;
       const currentMon = monthSel.value;
 
-      const regions = [...new Set(rawIncidents.map(r => (r["Region"] || "").trim()).filter(Boolean))].sort();
+      // Combine unique regions from both Incidents and Observations
+      const incRegions = rawIncidents.map(r => (r["Region"] || "").trim());
+      const obsRegions = rawObservations.map(r => (r["Region"] || "").trim());
+      const regions = [...new Set([...incRegions, ...obsRegions].filter(Boolean))].sort();
       const months = [...new Set(rawIncidents.map(r => (r["Month"] || "").trim()).filter(Boolean))];
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
@@ -163,6 +168,7 @@
       const reg = document.getElementById("regionFilter").value;
       const mon = document.getElementById("monthFilter").value;
 
+      // Filter Incidents
       const filtered = rawIncidents.filter(r =>
         (reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()) &&
         (mon === "ALL" || (r["Month"] || "").trim() === mon)
@@ -181,6 +187,7 @@
       drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
       drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
 
+      // Filter KPIs
       const monthCols = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26","Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"];
       const filteredKpis = rawKpis.filter(r => reg === "ALL" || (r["REGION"] || "").trim().toUpperCase() === reg.toUpperCase());
 
@@ -197,33 +204,44 @@
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
 
-      const openObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
-      const closedObs = rawObservations.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
+      // Filter Observations by Region
+      const filteredObs = rawObservations.filter(r =>
+        reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()
+      );
+      const openObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
+      const closedObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
+
       document.getElementById("kpiOpenObs").textContent = openObs.length;
       document.getElementById("kpiClosedObs").textContent = closedObs.length;
 
       document.getElementById("openObsTable").innerHTML = openObs.map(r => {
-        const days = r["Days Observation"] || r["Days O"] || "0";
+        const days = r["Days Observation"] || r["Days Observatio"] || r["Days O"] || "0";
         const desc = (r["Observation"] || "").replace(/\n/g, "<br>");
         return `
           <tr class="hover:bg-slate-800/50 align-top">
             <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${r["Cost Center & Project Names"] || ""}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Region"] || ""}</td>
             <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Date"] || ""}</td>
             <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${desc}</td>
             <td class="py-3 px-3 text-amber-400 font-semibold whitespace-nowrap">${days}d</td>
             <td class="py-3 px-3 whitespace-nowrap"><span class="bg-red-500/20 text-red-300 px-2 py-0.5 rounded text-xs">Open</span></td>
           </tr>
         `;
-      }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No open observations</td></tr>';
+      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No open observations</td></tr>';
 
-      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => `
-        <tr class="hover:bg-slate-800/50">
-          <td class="py-2.5 px-3 font-medium text-slate-200">${r["Project / Camps"] || ""}</td>
-          <td class="py-2.5 px-3 text-slate-400">${r["Region"] || ""}</td>
-          <td class="py-2.5 px-3 text-slate-400">${r["Month"] || ""}</td>
-          <td class="py-2.5 px-3"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${r["Type of Incident"] || ""}</span></td>
-        </tr>
-      `).join("") || '<tr><td colspan="4" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
+      // Incident Log Table (Top 25 filtered)
+      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => {
+        const accDesc = (r["Description of Security Accident"] || "").replace(/\n/g, "<br>");
+        return `
+          <tr class="hover:bg-slate-800/50 align-top">
+            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${r["Project / Camps"] || ""}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Region"] || ""}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Month"] || ""}</td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${r["Type of Incident"] || ""}</span></td>
+            <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${accDesc}</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
     }
 
     function drawChart(id, type, labels, data, label, colors) {
