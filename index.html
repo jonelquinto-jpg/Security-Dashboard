@@ -71,7 +71,7 @@
       </div>
     </div>
 
-    <!-- Open Observations (Includes Region & Description) -->
+    <!-- Open Observations (Filtered by Region & Month) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Open Security Observations</h2>
       <table class="w-full text-left text-sm">
@@ -89,7 +89,7 @@
       </table>
     </div>
 
-    <!-- Incident Log (Includes Description of Security Accident) -->
+    <!-- Incident Log -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
       <h2 class="text-base font-semibold mb-3 text-slate-200">Incident Log</h2>
       <table class="w-full text-left text-sm">
@@ -114,6 +114,32 @@
     const APPS_SCRIPT_URL = "https://script.google.com/a/macros/nesmapartners.com/s/AKfycbwMymOst3JfuKoDbL85RaBlNTNnUAm08Zwr_wvV4J9eolS9SciGhdMxhNpeZKC44NcK/exec";
 
     let rawIncidents = [], rawKpis = [], rawObservations = [], charts = {};
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    // Converts Observation "Date" (e.g., "7/15/2026" or "15-Jul-2026") into "July-2026"
+    function dateToMonthYear(dateStr) {
+      if (!dateStr) return "";
+      const clean = dateStr.trim();
+      // Handle M/D/YYYY format from Google Sheets
+      const slashParts = clean.split("/");
+      if (slashParts.length === 3) {
+        const m = parseInt(slashParts[0], 10);
+        const y = slashParts[2].trim();
+        if (m >= 1 && m <= 12 && y.length === 4) {
+          return `${MONTH_NAMES[m - 1]}-${y}`;
+        }
+      }
+      // Fallback for standard JS-parseable dates
+      const d = new Date(clean);
+      if (!isNaN(d.getTime())) {
+        return `${MONTH_NAMES[d.getMonth()]}-${d.getFullYear()}`;
+      }
+      return "";
+    }
 
     function loadFromAppsScript() {
       document.getElementById("statusText").textContent = "Syncing with Company Sheet...";
@@ -148,11 +174,15 @@
       const currentReg = regionSel.value;
       const currentMon = monthSel.value;
 
-      // Combine unique regions from both Incidents and Observations
+      // Combine regions from Incidents and Observations
       const incRegions = rawIncidents.map(r => (r["Region"] || "").trim());
       const obsRegions = rawObservations.map(r => (r["Region"] || "").trim());
       const regions = [...new Set([...incRegions, ...obsRegions].filter(Boolean))].sort();
-      const months = [...new Set(rawIncidents.map(r => (r["Month"] || "").trim()).filter(Boolean))];
+
+      // Combine months from Incidents and Observations
+      const incMonths = rawIncidents.map(r => (r["Month"] || "").trim());
+      const obsMonths = rawObservations.map(r => dateToMonthYear(r["Date"]));
+      const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))];
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
       monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
@@ -168,7 +198,7 @@
       const reg = document.getElementById("regionFilter").value;
       const mon = document.getElementById("monthFilter").value;
 
-      // Filter Incidents
+      // Filter Incidents by Region & Month
       const filtered = rawIncidents.filter(r =>
         (reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()) &&
         (mon === "ALL" || (r["Month"] || "").trim() === mon)
@@ -204,10 +234,14 @@
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
 
-      // Filter Observations by Region
-      const filteredObs = rawObservations.filter(r =>
-        reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()
-      );
+      // Filter Observations by BOTH Region AND Month
+      const filteredObs = rawObservations.filter(r => {
+        const matchReg = reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase();
+        const obsMonth = dateToMonthYear(r["Date"]);
+        const matchMon = mon === "ALL" || obsMonth === mon;
+        return matchReg && matchMon;
+      });
+
       const openObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
       const closedObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
 
@@ -227,7 +261,7 @@
             <td class="py-3 px-3 whitespace-nowrap"><span class="bg-red-500/20 text-red-300 px-2 py-0.5 rounded text-xs">Open</span></td>
           </tr>
         `;
-      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No open observations</td></tr>';
+      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No open observations match filter</td></tr>';
 
       // Incident Log Table (Top 25 filtered)
       document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => {
