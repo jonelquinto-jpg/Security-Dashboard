@@ -73,7 +73,10 @@
 
     <!-- Open Observations (Filtered by Region & Month) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
-      <h2 class="text-base font-semibold mb-3 text-slate-200">Open Security Observations</h2>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold text-slate-200">Open Security Observations</h2>
+        <span id="obsFilterBadge" class="text-xs text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-1 rounded-full">Showing: All Regions • All Months</span>
+      </div>
       <table class="w-full text-left text-sm">
         <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
           <tr>
@@ -120,11 +123,23 @@
       "July", "August", "September", "October", "November", "December"
     ];
 
-    // Converts Observation "Date" (e.g., "7/15/2026" or "15-Jul-2026") into "July-2026"
+    // Helper to safely read a column value even if header has trailing spaces or different casing
+    function getCol(row, targetName) {
+      if (!row) return "";
+      if (row[targetName] !== undefined) return String(row[targetName]).trim();
+      const targetLower = targetName.toLowerCase().trim();
+      for (const key of Object.keys(row)) {
+        if (key.toLowerCase().trim() === targetLower) {
+          return String(row[key]).trim();
+        }
+      }
+      return "";
+    }
+
+    // Converts Observation "Date" (e.g., "7/15/2026" or "11/2/2026") into "July-2026" or "November-2026"
     function dateToMonthYear(dateStr) {
       if (!dateStr) return "";
-      const clean = dateStr.trim();
-      // Handle M/D/YYYY format from Google Sheets
+      const clean = String(dateStr).trim();
       const slashParts = clean.split("/");
       if (slashParts.length === 3) {
         const m = parseInt(slashParts[0], 10);
@@ -133,7 +148,6 @@
           return `${MONTH_NAMES[m - 1]}-${y}`;
         }
       }
-      // Fallback for standard JS-parseable dates
       const d = new Date(clean);
       if (!isNaN(d.getTime())) {
         return `${MONTH_NAMES[d.getMonth()]}-${d.getFullYear()}`;
@@ -174,14 +188,12 @@
       const currentReg = regionSel.value;
       const currentMon = monthSel.value;
 
-      // Combine regions from Incidents and Observations
-      const incRegions = rawIncidents.map(r => (r["Region"] || "").trim());
-      const obsRegions = rawObservations.map(r => (r["Region"] || "").trim());
+      const incRegions = rawIncidents.map(r => getCol(r, "Region"));
+      const obsRegions = rawObservations.map(r => getCol(r, "Region"));
       const regions = [...new Set([...incRegions, ...obsRegions].filter(Boolean))].sort();
 
-      // Combine months from Incidents and Observations
-      const incMonths = rawIncidents.map(r => (r["Month"] || "").trim());
-      const obsMonths = rawObservations.map(r => dateToMonthYear(r["Date"]));
+      const incMonths = rawIncidents.map(r => getCol(r, "Month"));
+      const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
       const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))];
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
@@ -195,21 +207,24 @@
     }
 
     function renderDashboard() {
-      const reg = document.getElementById("regionFilter").value;
-      const mon = document.getElementById("monthFilter").value;
+      const reg = document.getElementById("regionFilter").value.trim();
+      const mon = document.getElementById("monthFilter").value.trim();
 
-      // Filter Incidents by Region & Month
+      document.getElementById("obsFilterBadge").textContent =
+        `Showing: ${reg === "ALL" ? "All Regions" : reg} • ${mon === "ALL" ? "All Months" : mon}`;
+
+      // Filter Incidents
       const filtered = rawIncidents.filter(r =>
-        (reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase()) &&
-        (mon === "ALL" || (r["Month"] || "").trim() === mon)
+        (reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase()) &&
+        (mon === "ALL" || getCol(r, "Month").toLowerCase() === mon.toLowerCase())
       );
 
       document.getElementById("kpiTotalIncidents").textContent = filtered.length;
 
       const types = {}, regions = {};
       filtered.forEach(r => {
-        const t = (r["Type of Incident"] || "Others").trim();
-        const g = (r["Region"] || "Unknown").trim();
+        const t = getCol(r, "Type of Incident") || "Others";
+        const g = getCol(r, "Region") || "Unknown";
         types[t] = (types[t] || 0) + 1;
         regions[g] = (regions[g] || 0) + 1;
       });
@@ -219,7 +234,7 @@
 
       // Filter KPIs
       const monthCols = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26","Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"];
-      const filteredKpis = rawKpis.filter(r => reg === "ALL" || (r["REGION"] || "").trim().toUpperCase() === reg.toUpperCase());
+      const filteredKpis = rawKpis.filter(r => reg === "ALL" || getCol(r, "REGION").toUpperCase() === reg.toUpperCase());
 
       let totalPct = 0, pctCount = 0;
       const monthlyAverages = monthCols.map(col => {
@@ -236,26 +251,26 @@
 
       // Filter Observations by BOTH Region AND Month
       const filteredObs = rawObservations.filter(r => {
-        const matchReg = reg === "ALL" || (r["Region"] || "").trim().toUpperCase() === reg.toUpperCase();
-        const obsMonth = dateToMonthYear(r["Date"]);
-        const matchMon = mon === "ALL" || obsMonth === mon;
+        const matchReg = reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase();
+        const obsMonth = dateToMonthYear(getCol(r, "Date"));
+        const matchMon = mon === "ALL" || obsMonth.toLowerCase() === mon.toLowerCase();
         return matchReg && matchMon;
       });
 
-      const openObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "open");
-      const closedObs = filteredObs.filter(r => (r["Status"] || "").trim().toLowerCase() === "closed");
+      const openObs = filteredObs.filter(r => getCol(r, "Status").toLowerCase() === "open");
+      const closedObs = filteredObs.filter(r => getCol(r, "Status").toLowerCase() === "closed");
 
       document.getElementById("kpiOpenObs").textContent = openObs.length;
       document.getElementById("kpiClosedObs").textContent = closedObs.length;
 
       document.getElementById("openObsTable").innerHTML = openObs.map(r => {
-        const days = r["Days Observation"] || r["Days Observatio"] || r["Days O"] || "0";
-        const desc = (r["Observation"] || "").replace(/\n/g, "<br>");
+        const days = getCol(r, "Days Observation") || getCol(r, "Days Observatio") || getCol(r, "Days O") || "0";
+        const desc = getCol(r, "Observation").replace(/\n/g, "<br>");
         return `
           <tr class="hover:bg-slate-800/50 align-top">
-            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${r["Cost Center & Project Names"] || ""}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Region"] || ""}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Date"] || ""}</td>
+            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${getCol(r, "Cost Center & Project Names")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Region")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Date")}</td>
             <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${desc}</td>
             <td class="py-3 px-3 text-amber-400 font-semibold whitespace-nowrap">${days}d</td>
             <td class="py-3 px-3 whitespace-nowrap"><span class="bg-red-500/20 text-red-300 px-2 py-0.5 rounded text-xs">Open</span></td>
@@ -263,15 +278,15 @@
         `;
       }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No open observations match filter</td></tr>';
 
-      // Incident Log Table (Top 25 filtered)
+      // Incident Log Table
       document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => {
-        const accDesc = (r["Description of Security Accident"] || "").replace(/\n/g, "<br>");
+        const accDesc = getCol(r, "Description of Security Accident").replace(/\n/g, "<br>");
         return `
           <tr class="hover:bg-slate-800/50 align-top">
-            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${r["Project / Camps"] || ""}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Region"] || ""}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${r["Month"] || ""}</td>
-            <td class="py-3 px-3 whitespace-nowrap"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${r["Type of Incident"] || ""}</span></td>
+            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${getCol(r, "Project / Camps")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Region")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Month")}</td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${getCol(r, "Type of Incident")}</span></td>
             <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${accDesc}</td>
           </tr>
         `;
