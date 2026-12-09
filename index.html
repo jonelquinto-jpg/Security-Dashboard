@@ -182,7 +182,7 @@
       document.body.appendChild(script);
     }
 
-    function populateFilters() {
+function populateFilters() {
       const regionSel = document.getElementById("regionFilter");
       const monthSel = document.getElementById("monthFilter");
       const currentReg = regionSel.value;
@@ -194,7 +194,16 @@
 
       const incMonths = rawIncidents.map(r => getCol(r, "Month"));
       const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
-      const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))];
+      
+      // Sort chronologically by Year, then Month (January -> December)
+      const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))].sort((a, b) => {
+        const [mA, yA] = a.split("-");
+        const [mB, yB] = b.split("-");
+        const yearDiff = (parseInt(yA, 10) || 0) - (parseInt(yB, 10) || 0);
+        if (yearDiff !== 0) return yearDiff;
+        return MONTH_NAMES.findIndex(m => m.toLowerCase() === (mA || "").toLowerCase()) -
+               MONTH_NAMES.findIndex(m => m.toLowerCase() === (mB || "").toLowerCase());
+      });
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
       monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
