@@ -29,7 +29,7 @@
       </div>
     </div>
 
-    <!-- KPI Cards -->
+    <!-- Top KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Total Incidents</p>
@@ -40,11 +40,11 @@
         <p id="kpiAvgScore" class="text-3xl font-bold text-emerald-400 mt-1">--%</p>
       </div>
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Open Observations (CCTV & Barrier)</p>
+        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">(CCTV & Barrier)Open Observations</p>
         <p id="kpiOpenObs" class="text-3xl font-bold text-amber-400 mt-1">--</p>
       </div>
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Closed Observations (CCTV & Barrier)</p>
+        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">(CCTV & Barrier) Closed Observations</p>
         <p id="kpiClosedObs" class="text-3xl font-bold text-sky-400 mt-1">--</p>
       </div>
     </div>
@@ -108,6 +108,93 @@
             </tr>
           </thead>
           <tbody id="projectKpiTable" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Security Compliance (Assets, Manpower & Resources) -->
+    <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-200">Security Compliance &amp; Resources</h2>
+          <p id="complianceSubtitle" class="text-xs text-slate-400 mt-0.5">Loading security compliance records...</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select
+            id="complianceMonthFilter"
+            onchange="renderCompliance()"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+          >
+            <option value="ALL">All Reported Months</option>
+          </select>
+          <input
+            id="complianceSearchInput"
+            type="text"
+            placeholder="Search cost center / project..."
+            oninput="renderCompliance()"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-60"
+          />
+        </div>
+      </div>
+
+      <!-- Compliance Resource Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Gates</p>
+          <p id="compGates" class="text-xl font-bold text-white mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Guard Houses</p>
+          <p id="compGuardHouses" class="text-xl font-bold text-white mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Barriers</p>
+          <p id="compBarriers" class="text-xl font-bold text-white mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Cameras</p>
+          <p id="compCameras" class="text-xl font-bold text-sky-400 mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Patrol Cars</p>
+          <p id="compPatrolCars" class="text-xl font-bold text-white mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Comms Devices</p>
+          <p id="compComms" class="text-xl font-bold text-white mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">NP Security</p>
+          <p id="compNpStaff" class="text-xl font-bold text-emerald-400 mt-0.5">--</p>
+        </div>
+        <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <p class="text-[11px] text-slate-400 uppercase">Providers</p>
+          <p id="compProviders" class="text-xl font-bold text-amber-400 mt-0.5">--</p>
+        </div>
+      </div>
+
+      <!-- Compliance Detailed Table -->
+      <div class="overflow-x-auto max-h-96 overflow-y-auto">
+        <table class="w-full text-left text-xs md:text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase sticky top-0 bg-slate-900">
+            <tr>
+              <th class="py-2.5 px-3 whitespace-nowrap">Cost Center / Project Name</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Month Reported</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Gates</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Old GH</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">New GH</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Non-Elec Bar.</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Elec Bar.</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Cameras</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Patrol</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Comms</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">NP Staff</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Providers</th>
+              <th class="py-2.5 px-2 text-right whitespace-nowrap">Days Rec.</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Visitor Access</th>
+            </tr>
+          </thead>
+          <tbody id="complianceTable" class="divide-y divide-slate-800"></tbody>
         </table>
       </div>
     </div>
@@ -185,7 +272,7 @@
     // =========================================================================
     const APPS_SCRIPT_URL = "https://script.google.com/a/macros/nesmapartners.com/s/AKfycbwMymOst3JfuKoDbL85RaBlNTNnUAm08Zwr_wvV4J9eolS9SciGhdMxhNpeZKC44NcK/exec";
 
-    let rawIncidents = [], rawKpis = [], rawObservations = [], rawTraining = [], charts = {};
+    let rawIncidents = [], rawKpis = [], rawObservations = [], rawTraining = [], rawCompliance = [], charts = {};
 
     const MONTH_NAMES = [
       "January", "February", "March", "April", "May", "June",
@@ -209,6 +296,32 @@
       return "";
     }
 
+    // Finds a column whose header starts with a prefix (ideal for bilingual headers like "Number of Gates\nعدد البوابات")
+    function getColPrefix(row, prefix) {
+      if (!row) return "";
+      const targetLower = prefix.toLowerCase().trim();
+      for (const key of Object.keys(row)) {
+        const firstLine = key.split("\n")[0].toLowerCase().trim();
+        if (firstLine === targetLower || firstLine.startsWith(targetLower)) {
+          return String(row[key]).trim();
+        }
+      }
+      return "";
+    }
+
+    const parseNum = (val) => parseFloat(String(val || "0").replace(/,/g, "")) || 0;
+
+    function sortMonthYearList(list) {
+      return list.sort((a, b) => {
+        const [mA, yA] = a.split("-");
+        const [mB, yB] = b.split("-");
+        const yearDiff = (parseInt(yA, 10) || 0) - (parseInt(yB, 10) || 0);
+        if (yearDiff !== 0) return yearDiff;
+        return MONTH_NAMES.findIndex(m => m.toLowerCase() === (mA || "").toLowerCase()) -
+               MONTH_NAMES.findIndex(m => m.toLowerCase() === (mB || "").toLowerCase());
+      });
+    }
+
     function dateToMonthYear(dateStr) {
       if (!dateStr) return "";
       const clean = String(dateStr).trim();
@@ -227,7 +340,6 @@
       return "";
     }
 
-    // Maps "July-2026" -> "Jul-26" so the top Month filter can highlight/calculate that month's KPI
     function monthYearToKpiCol(monthYear) {
       if (!monthYear || monthYear === "ALL") return null;
       const [mName, yr] = monthYear.split("-");
@@ -247,6 +359,7 @@
         rawKpis = data.kpis || [];
         rawObservations = data.observations || [];
         rawTraining = data.training || [];
+        rawCompliance = data.compliance || [];
         document.getElementById("statusText").textContent = "Connected to Company Sheet • Updated " + new Date().toLocaleTimeString();
         populateFilters();
         renderDashboard();
@@ -267,8 +380,11 @@
     function populateFilters() {
       const regionSel = document.getElementById("regionFilter");
       const monthSel = document.getElementById("monthFilter");
+      const compMonthSel = document.getElementById("complianceMonthFilter");
+
       const currentReg = regionSel.value;
       const currentMon = monthSel.value;
+      const currentCompMon = compMonthSel.value;
 
       const incRegions = rawIncidents.map(r => getCol(r, "Region"));
       const obsRegions = rawObservations.map(r => getCol(r, "Region"));
@@ -280,21 +396,19 @@
 
       const incMonths = rawIncidents.map(r => getCol(r, "Month"));
       const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
+      const months = sortMonthYearList([...new Set([...incMonths, ...obsMonths].filter(Boolean))]);
 
-      const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))].sort((a, b) => {
-        const [mA, yA] = a.split("-");
-        const [mB, yB] = b.split("-");
-        const yearDiff = (parseInt(yA, 10) || 0) - (parseInt(yB, 10) || 0);
-        if (yearDiff !== 0) return yearDiff;
-        return MONTH_NAMES.findIndex(m => m.toLowerCase() === (mA || "").toLowerCase()) -
-               MONTH_NAMES.findIndex(m => m.toLowerCase() === (mB || "").toLowerCase());
-      });
+      const compMonths = sortMonthYearList([
+        ...new Set(rawCompliance.map(r => getColPrefix(r, "Month Reported")).filter(Boolean))
+      ]);
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
       monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
+      compMonthSel.innerHTML = '<option value="ALL">All Reported Months</option>' + compMonths.map(m => `<option value="${m}">${m}</option>`).join("");
 
       if (regions.includes(currentReg)) regionSel.value = currentReg;
       if (months.includes(currentMon)) monthSel.value = currentMon;
+      if (compMonths.includes(currentCompMon)) compMonthSel.value = currentCompMon;
 
       regionSel.onchange = renderDashboard;
       monthSel.onchange = renderDashboard;
@@ -352,6 +466,9 @@
 
       // Render Project KPI Table
       renderProjectKpis();
+
+      // Render Security Compliance Section
+      renderCompliance();
 
       // Render Mandatory Training
       renderTraining();
@@ -456,11 +573,85 @@
       }).join("") || '<tr><td colspan="15" class="py-4 text-center text-slate-500">No projects match filter</td></tr>';
     }
 
+    function renderCompliance() {
+      const compMon = document.getElementById("complianceMonthFilter").value.trim();
+      const search = (document.getElementById("complianceSearchInput").value || "").trim().toLowerCase();
+
+      const rows = rawCompliance.filter(r => {
+        const name = getColPrefix(r, "Cost Center/Project Name");
+        if (!name) return false;
+        const reported = getColPrefix(r, "Month Reported");
+        const matchMon = compMon === "ALL" || reported.toLowerCase() === compMon.toLowerCase();
+        const matchSearch = !search || name.toLowerCase().includes(search);
+        return matchMon && matchSearch;
+      });
+
+      let totGates = 0, totOldGH = 0, totNewGH = 0, totNonElec = 0, totElec = 0;
+      let totCameras = 0, totPatrol = 0, totComms = 0, totNp = 0, totProv = 0;
+
+      document.getElementById("complianceTable").innerHTML = rows.map(r => {
+        const name = getColPrefix(r, "Cost Center/Project Name");
+        const reported = getColPrefix(r, "Month Reported");
+        const gates = parseNum(getColPrefix(r, "Number of Gates"));
+        const oldGH = parseNum(getColPrefix(r, "Number of Old Guard House"));
+        const newGH = parseNum(getColPrefix(r, "Number of New Guard House"));
+        const nonElec = parseNum(getColPrefix(r, "Number of Non-Electronic Barriers"));
+        const elec = parseNum(getColPrefix(r, "Number of Electronic Barriers"));
+        const cameras = parseNum(getColPrefix(r, "Number of Cameras"));
+        const patrol = parseNum(getColPrefix(r, "Number of Patrol Car"));
+        const comms = parseNum(getColPrefix(r, "Number of Communication Device"));
+        const npStaff = parseNum(getColPrefix(r, "No. of NP Security"));
+        const providers = parseNum(getColPrefix(r, "No. of Providers"));
+        const daysRec = parseNum(getColPrefix(r, "How many days have been recorded"));
+        const visitorSys = getColPrefix(r, "Visitor Access") || "-";
+
+        totGates += gates;
+        totOldGH += oldGH;
+        totNewGH += newGH;
+        totNonElec += nonElec;
+        totElec += elec;
+        totCameras += cameras;
+        totPatrol += patrol;
+        totComms += comms;
+        totNp += npStaff;
+        totProv += providers;
+
+        return `
+          <tr class="hover:bg-slate-800/50">
+            <td class="py-2.5 px-3 font-medium text-slate-200 whitespace-nowrap">${name}</td>
+            <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap">${reported}</td>
+            <td class="py-2.5 px-2 text-right text-slate-300">${gates.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-400">${oldGH.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-400">${newGH.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-400">${nonElec.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-400">${elec.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-sky-400 font-medium">${cameras.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-300">${patrol.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-300">${comms.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-emerald-400 font-medium">${npStaff.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-amber-400 font-medium">${providers.toLocaleString()}</td>
+            <td class="py-2.5 px-2 text-right text-slate-300">${daysRec.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap" dir="auto">${visitorSys}</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="14" class="py-4 text-center text-slate-500">No security compliance records match filter</td></tr>';
+
+      document.getElementById("complianceSubtitle").textContent =
+        `Showing ${rows.length} record${rows.length === 1 ? "" : "s"}${compMon !== "ALL" ? " • " + compMon : ""}`;
+
+      document.getElementById("compGates").textContent = totGates.toLocaleString();
+      document.getElementById("compGuardHouses").textContent = (totOldGH + totNewGH).toLocaleString();
+      document.getElementById("compBarriers").textContent = (totNonElec + totElec).toLocaleString();
+      document.getElementById("compCameras").textContent = totCameras.toLocaleString();
+      document.getElementById("compPatrolCars").textContent = totPatrol.toLocaleString();
+      document.getElementById("compComms").textContent = totComms.toLocaleString();
+      document.getElementById("compNpStaff").textContent = totNp.toLocaleString();
+      document.getElementById("compProviders").textContent = totProv.toLocaleString();
+    }
+
     function renderTraining() {
       let totalCompleted = 0;
       let totalTarget = 0;
-
-      const parseNum = (val) => parseFloat(String(val || "0").replace(/,/g, "")) || 0;
 
       document.getElementById("trainingTable").innerHTML = rawTraining.map(r => {
         const pos = getCol(r, "Position");
