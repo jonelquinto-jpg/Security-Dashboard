@@ -377,7 +377,7 @@
       document.body.appendChild(script);
     }
 
-    function populateFilters() {
+   function populateFilters() {
       const regionSel = document.getElementById("regionFilter");
       const monthSel = document.getElementById("monthFilter");
       const compMonthSel = document.getElementById("complianceMonthFilter");
@@ -398,13 +398,18 @@
       const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
       const months = sortMonthYearList([...new Set([...incMonths, ...obsMonths].filter(Boolean))]);
 
+      // Only include 2026 months in Security Compliance filter
       const compMonths = sortMonthYearList([
-        ...new Set(rawCompliance.map(r => getColPrefix(r, "Month Reported")).filter(Boolean))
+        ...new Set(
+          rawCompliance
+            .map(r => getColPrefix(r, "Month Reported"))
+            .filter(m => m && m.includes("2026"))
+        )
       ]);
 
       regionSel.innerHTML = '<option value="ALL">All Regions</option>' + regions.map(r => `<option value="${r}">${r}</option>`).join("");
       monthSel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join("");
-      compMonthSel.innerHTML = '<option value="ALL">All Reported Months</option>' + compMonths.map(m => `<option value="${m}">${m}</option>`).join("");
+      compMonthSel.innerHTML = '<option value="ALL">All 2026 Months</option>' + compMonths.map(m => `<option value="${m}">${m}</option>`).join("");
 
       if (regions.includes(currentReg)) regionSel.value = currentReg;
       if (months.includes(currentMon)) monthSel.value = currentMon;
@@ -573,7 +578,7 @@
       }).join("") || '<tr><td colspan="15" class="py-4 text-center text-slate-500">No projects match filter</td></tr>';
     }
 
-    function renderCompliance() {
+function renderCompliance() {
       const compMon = document.getElementById("complianceMonthFilter").value.trim();
       const search = (document.getElementById("complianceSearchInput").value || "").trim().toLowerCase();
 
@@ -581,6 +586,7 @@
         const name = getColPrefix(r, "Cost Center/Project Name");
         if (!name) return false;
         const reported = getColPrefix(r, "Month Reported");
+        if (!reported.includes("2026")) return false; // Exclude 2025 records
         const matchMon = compMon === "ALL" || reported.toLowerCase() === compMon.toLowerCase();
         const matchSearch = !search || name.toLowerCase().includes(search);
         return matchMon && matchSearch;
@@ -634,10 +640,10 @@
             <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap" dir="auto">${visitorSys}</td>
           </tr>
         `;
-      }).join("") || '<tr><td colspan="14" class="py-4 text-center text-slate-500">No security compliance records match filter</td></tr>';
+      }).join("") || '<tr><td colspan="14" class="py-4 text-center text-slate-500">No 2026 security compliance records match filter</td></tr>';
 
       document.getElementById("complianceSubtitle").textContent =
-        `Showing ${rows.length} record${rows.length === 1 ? "" : "s"}${compMon !== "ALL" ? " • " + compMon : ""}`;
+        `Showing ${rows.length} 2026 record${rows.length === 1 ? "" : "s"}${compMon !== "ALL" ? " • " + compMon : ""}`;
 
       document.getElementById("compGates").textContent = totGates.toLocaleString();
       document.getElementById("compGuardHouses").textContent = (totOldGH + totNewGH).toLocaleString();
