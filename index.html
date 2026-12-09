@@ -71,6 +71,34 @@
       </div>
     </div>
 
+    <!-- Mandatory Training Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+        <h2 class="text-base font-semibold mb-1 text-slate-200">Mandatory Training Completion</h2>
+        <p id="trainingSummaryText" class="text-xs text-slate-400 mb-4">-- / -- Completed</p>
+        <div class="h-60 flex justify-center">
+          <canvas id="trainingChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 lg:col-span-2 overflow-x-auto">
+        <h2 class="text-base font-semibold mb-3 text-slate-200">Mandatory Training Breakdown by Position</h2>
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="py-2.5 px-3">Position</th>
+              <th class="py-2.5 px-3 text-right">Planned</th>
+              <th class="py-2.5 px-3 text-right">Employees</th>
+              <th class="py-2.5 px-3 text-right">Completed</th>
+              <th class="py-2.5 px-3 text-right">Target</th>
+              <th class="py-2.5 px-3 text-right">Progress</th>
+            </tr>
+          </thead>
+          <tbody id="trainingTable" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Open Observations (Filtered by Region & Month) -->
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
       <div class="flex items-center justify-between mb-3">
@@ -116,14 +144,13 @@
     // =========================================================================
     const APPS_SCRIPT_URL = "https://script.google.com/a/macros/nesmapartners.com/s/AKfycbwMymOst3JfuKoDbL85RaBlNTNnUAm08Zwr_wvV4J9eolS9SciGhdMxhNpeZKC44NcK/exec";
 
-    let rawIncidents = [], rawKpis = [], rawObservations = [], charts = {};
+    let rawIncidents = [], rawKpis = [], rawObservations = [], rawTraining = [], charts = {};
 
     const MONTH_NAMES = [
       "January", "February", "March", "April", "May", "June",
       "July", "August", "September", "October", "November", "December"
     ];
 
-    // Helper to safely read a column value even if header has trailing spaces or different casing
     function getCol(row, targetName) {
       if (!row) return "";
       if (row[targetName] !== undefined) return String(row[targetName]).trim();
@@ -136,7 +163,6 @@
       return "";
     }
 
-    // Converts Observation "Date" (e.g., "7/15/2026" or "11/2/2026") into "July-2026" or "November-2026"
     function dateToMonthYear(dateStr) {
       if (!dateStr) return "";
       const clean = String(dateStr).trim();
@@ -165,6 +191,7 @@
         rawIncidents = data.incidents || [];
         rawKpis = data.kpis || [];
         rawObservations = data.observations || [];
+        rawTraining = data.training || [];
         document.getElementById("statusText").textContent = "Connected to Company Sheet • Updated " + new Date().toLocaleTimeString();
         populateFilters();
         renderDashboard();
@@ -182,7 +209,7 @@
       document.body.appendChild(script);
     }
 
-function populateFilters() {
+    function populateFilters() {
       const regionSel = document.getElementById("regionFilter");
       const monthSel = document.getElementById("monthFilter");
       const currentReg = regionSel.value;
@@ -194,8 +221,7 @@ function populateFilters() {
 
       const incMonths = rawIncidents.map(r => getCol(r, "Month"));
       const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
-      
-      // Sort chronologically by Year, then Month (January -> December)
+
       const months = [...new Set([...incMonths, ...obsMonths].filter(Boolean))].sort((a, b) => {
         const [mA, yA] = a.split("-");
         const [mB, yB] = b.split("-");
@@ -258,7 +284,10 @@ function populateFilters() {
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
 
-      // Filter Observations by BOTH Region AND Month
+      // Render Mandatory Training
+      renderTraining();
+
+      // Filter Observations by Region & Month
       const filteredObs = rawObservations.filter(r => {
         const matchReg = reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase();
         const obsMonth = dateToMonthYear(getCol(r, "Date"));
@@ -300,6 +329,50 @@ function populateFilters() {
           </tr>
         `;
       }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
+    }
+
+    function renderTraining() {
+      let totalCompleted = 0;
+      let totalTarget = 0;
+
+      document.getElementById("trainingTable").innerHTML = rawTraining.map(r => {
+        const pos = getCol(r, "Position");
+        const planned = parseFloat(getCol(r, "Training Planned")) || 0;
+        const emp = parseFloat(getCol(r, "No. of Employee") || getCol(r, "No . of Employee")) || 0;
+        const completed = parseFloat(getCol(r, "Training Completed")) || 0;
+        const target = parseFloat(getCol(r, "Target")) || 0;
+
+        totalCompleted += completed;
+        totalTarget += target;
+
+        const pct = target > 0 ? ((completed / target) * 100).toFixed(1) : "0.0";
+        return `
+          <tr class="hover:bg-slate-800/50">
+            <td class="py-2.5 px-3 font-medium text-slate-200">${pos}</td>
+            <td class="py-2.5 px-3 text-right text-slate-400">${planned.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-400">${emp.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-emerald-400 font-medium">${completed.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${target.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${pct}%</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No training data</td></tr>';
+
+      const pending = Math.max(0, totalTarget - totalCompleted);
+      const compPct = totalTarget > 0 ? ((totalCompleted / totalTarget) * 100).toFixed(1) : 0;
+      const pendPct = totalTarget > 0 ? ((pending / totalTarget) * 100).toFixed(1) : 0;
+
+      document.getElementById("trainingSummaryText").textContent =
+        `${totalCompleted.toLocaleString()} of ${totalTarget.toLocaleString()} trainings completed`;
+
+      drawChart(
+        "trainingChart",
+        "doughnut",
+        [`Complete (${compPct}%)`, `Pending (${pendPct}%)`],
+        [totalCompleted, pending],
+        "Trainings",
+        ["#15803d", "#64748b"]
+      );
     }
 
     function drawChart(id, type, labels, data, label, colors) {
