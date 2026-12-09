@@ -40,11 +40,11 @@
         <p id="kpiAvgScore" class="text-3xl font-bold text-emerald-400 mt-1">--%</p>
       </div>
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">CCTV & Barrier Open Observations</p>
+        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Open Observations (CCTV & Barrier)</p>
         <p id="kpiOpenObs" class="text-3xl font-bold text-amber-400 mt-1">--</p>
       </div>
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">CCTV & Barrier Closed Observations</p>
+        <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Closed Observations (CCTV & Barrier)</p>
         <p id="kpiClosedObs" class="text-3xl font-bold text-sky-400 mt-1">--</p>
       </div>
     </div>
@@ -68,6 +68,47 @@
         <div class="h-64">
           <canvas id="kpiTrendChart"></canvas>
         </div>
+      </div>
+    </div>
+
+    <!-- Project KPI Compliance Table -->
+    <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-slate-200">Project KPI Compliance (2026)</h2>
+          <p id="projectKpiSubtitle" class="text-xs text-slate-400 mt-0.5">Showing all projects</p>
+        </div>
+        <input
+          id="projectSearchInput"
+          type="text"
+          placeholder="Search project or camp..."
+          oninput="renderProjectKpis()"
+          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-64"
+        />
+      </div>
+      <div class="overflow-x-auto max-h-96 overflow-y-auto">
+        <table class="w-full text-left text-xs md:text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase sticky top-0 bg-slate-900">
+            <tr>
+              <th class="py-2.5 px-3 whitespace-nowrap">Project / Camp</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Region</th>
+              <th class="py-2.5 px-2 text-right">Jan</th>
+              <th class="py-2.5 px-2 text-right">Feb</th>
+              <th class="py-2.5 px-2 text-right">Mar</th>
+              <th class="py-2.5 px-2 text-right">Apr</th>
+              <th class="py-2.5 px-2 text-right">May</th>
+              <th class="py-2.5 px-2 text-right">Jun</th>
+              <th class="py-2.5 px-2 text-right">Jul</th>
+              <th class="py-2.5 px-2 text-right">Aug</th>
+              <th class="py-2.5 px-2 text-right">Sep</th>
+              <th class="py-2.5 px-2 text-right">Oct</th>
+              <th class="py-2.5 px-2 text-right">Nov</th>
+              <th class="py-2.5 px-2 text-right">Dec</th>
+              <th class="py-2.5 px-3 text-right whitespace-nowrap">Avg KPI</th>
+            </tr>
+          </thead>
+          <tbody id="projectKpiTable" class="divide-y divide-slate-800"></tbody>
+        </table>
       </div>
     </div>
 
@@ -151,6 +192,11 @@
       "July", "August", "September", "October", "November", "December"
     ];
 
+    const KPI_MONTH_COLS = [
+      "Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26",
+      "Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"
+    ];
+
     function getCol(row, targetName) {
       if (!row) return "";
       if (row[targetName] !== undefined) return String(row[targetName]).trim();
@@ -179,6 +225,15 @@
         return `${MONTH_NAMES[d.getMonth()]}-${d.getFullYear()}`;
       }
       return "";
+    }
+
+    // Maps "July-2026" -> "Jul-26" so the top Month filter can highlight/calculate that month's KPI
+    function monthYearToKpiCol(monthYear) {
+      if (!monthYear || monthYear === "ALL") return null;
+      const [mName, yr] = monthYear.split("-");
+      const idx = MONTH_NAMES.findIndex(m => m.toLowerCase() === (mName || "").toLowerCase());
+      if (idx === -1 || !yr) return null;
+      return `${MONTH_NAMES[idx].slice(0, 3)}-${yr.slice(-2)}`;
     }
 
     function loadFromAppsScript() {
@@ -217,7 +272,11 @@
 
       const incRegions = rawIncidents.map(r => getCol(r, "Region"));
       const obsRegions = rawObservations.map(r => getCol(r, "Region"));
-      const regions = [...new Set([...incRegions, ...obsRegions].filter(Boolean))].sort();
+      const kpiRegions = rawKpis.map(r => {
+        const reg = getCol(r, "REGION");
+        return reg ? reg.charAt(0).toUpperCase() + reg.slice(1).toLowerCase() : "";
+      });
+      const regions = [...new Set([...incRegions, ...obsRegions, ...kpiRegions].filter(Boolean))].sort();
 
       const incMonths = rawIncidents.map(r => getCol(r, "Month"));
       const obsMonths = rawObservations.map(r => dateToMonthYear(getCol(r, "Date")));
@@ -244,6 +303,7 @@
     function renderDashboard() {
       const reg = document.getElementById("regionFilter").value.trim();
       const mon = document.getElementById("monthFilter").value.trim();
+      const selectedKpiCol = monthYearToKpiCol(mon);
 
       document.getElementById("obsFilterBadge").textContent =
         `Showing: ${reg === "ALL" ? "All Regions" : reg} • ${mon === "ALL" ? "All Months" : mon}`;
@@ -267,22 +327,31 @@
       drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
       drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
 
-      // Filter KPIs
-      const monthCols = ["Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26","Jul-26","Aug-26","Sep-26","Oct-26","Nov-26","Dec-26"];
+      // Filter KPIs & Chart
       const filteredKpis = rawKpis.filter(r => reg === "ALL" || getCol(r, "REGION").toUpperCase() === reg.toUpperCase());
 
       let totalPct = 0, pctCount = 0;
-      const monthlyAverages = monthCols.map(col => {
+      const monthlyAverages = KPI_MONTH_COLS.map(col => {
         let sum = 0, count = 0;
         filteredKpis.forEach(r => {
           const val = parseFloat((r[col] || "").replace("%", ""));
-          if (!isNaN(val) && val > 0) { sum += val; count++; totalPct += val; pctCount++; }
+          if (!isNaN(val) && val > 0) {
+            sum += val;
+            count++;
+            if (!selectedKpiCol || selectedKpiCol === col) {
+              totalPct += val;
+              pctCount++;
+            }
+          }
         });
         return count ? (sum / count).toFixed(1) : 0;
       });
 
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
-      drawChart("kpiTrendChart", "line", monthCols, monthlyAverages, "Avg Compliance (%)", "#10b981");
+      drawChart("kpiTrendChart", "line", KPI_MONTH_COLS, monthlyAverages, "Avg Compliance (%)", "#10b981");
+
+      // Render Project KPI Table
+      renderProjectKpis();
 
       // Render Mandatory Training
       renderTraining();
@@ -331,16 +400,74 @@
       }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
     }
 
+    function renderProjectKpis() {
+      const reg = document.getElementById("regionFilter").value.trim();
+      const mon = document.getElementById("monthFilter").value.trim();
+      const selectedKpiCol = monthYearToKpiCol(mon);
+      const search = (document.getElementById("projectSearchInput").value || "").trim().toLowerCase();
+
+      const rows = rawKpis.filter(r => {
+        const projName = getCol(r, "PROJECTS");
+        if (!projName) return false;
+        const matchReg = reg === "ALL" || getCol(r, "REGION").toUpperCase() === reg.toUpperCase();
+        const matchSearch = !search || projName.toLowerCase().includes(search);
+        return matchReg && matchSearch;
+      });
+
+      document.getElementById("projectKpiSubtitle").textContent =
+        `Showing ${rows.length} project${rows.length === 1 ? "" : "s"}${selectedKpiCol ? " • Highlighting " + selectedKpiCol : ""}`;
+
+      const scoreColor = (val) => {
+        if (val >= 90) return "text-emerald-400";
+        if (val >= 80) return "text-amber-300";
+        return "text-rose-400 font-semibold";
+      };
+
+      document.getElementById("projectKpiTable").innerHTML = rows.map(r => {
+        const projName = getCol(r, "PROJECTS");
+        const projRegion = getCol(r, "REGION");
+        let sum = 0, count = 0;
+
+        const monthCells = KPI_MONTH_COLS.map(col => {
+          const rawVal = getCol(r, col);
+          const num = parseFloat(rawVal.replace("%", ""));
+          const hasScore = !isNaN(num) && num > 0;
+          if (hasScore) {
+            sum += num;
+            count++;
+          }
+          const isHighlighted = selectedKpiCol === col ? "bg-indigo-500/15 font-bold" : "";
+          const textClass = hasScore ? scoreColor(num) : "text-slate-600";
+          const display = hasScore ? `${num.toFixed(0)}%` : (rawVal === "0%" ? "0%" : "-");
+          return `<td class="py-2.5 px-2 text-right whitespace-nowrap ${textClass} ${isHighlighted}">${display}</td>`;
+        }).join("");
+
+        const avg = count > 0 ? (sum / count).toFixed(1) : null;
+        const avgClass = avg !== null ? scoreColor(parseFloat(avg)) : "text-slate-500";
+
+        return `
+          <tr class="hover:bg-slate-800/50">
+            <td class="py-2.5 px-3 font-medium text-slate-200 whitespace-nowrap">${projName}</td>
+            <td class="py-2.5 px-3 text-slate-400 whitespace-nowrap">${projRegion}</td>
+            ${monthCells}
+            <td class="py-2.5 px-3 text-right font-bold whitespace-nowrap ${avgClass}">${avg !== null ? avg + "%" : "-"}</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="15" class="py-4 text-center text-slate-500">No projects match filter</td></tr>';
+    }
+
     function renderTraining() {
       let totalCompleted = 0;
       let totalTarget = 0;
 
+      const parseNum = (val) => parseFloat(String(val || "0").replace(/,/g, "")) || 0;
+
       document.getElementById("trainingTable").innerHTML = rawTraining.map(r => {
         const pos = getCol(r, "Position");
-        const planned = parseFloat(getCol(r, "Training Planned")) || 0;
-        const emp = parseFloat(getCol(r, "No. of Employee") || getCol(r, "No . of Employee")) || 0;
-        const completed = parseFloat(getCol(r, "Training Completed")) || 0;
-        const target = parseFloat(getCol(r, "Target")) || 0;
+        const planned = parseNum(getCol(r, "Training Planned"));
+        const emp = parseNum(getCol(r, "No. of Employee") || getCol(r, "No . of Employee"));
+        const completed = parseNum(getCol(r, "Training Completed"));
+        const target = parseNum(getCol(r, "Target"));
 
         totalCompleted += completed;
         totalTarget += target;
