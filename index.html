@@ -36,33 +36,33 @@
         onclick="switchPage(1)"
         class="px-4 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow"
       >
-        Page 1: Incidents, KPIs &amp; Observations
+        Page 1: KPIs, Incidents &amp; Mandatory Training
       </button>
       <button
         id="navBtnPage2"
         onclick="switchPage(2)"
         class="px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800"
       >
-        Page 2: Security Compliance &amp; Training
+        Page 2: Observations &amp; Security Compliance
       </button>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- PAGE 1: INCIDENTS, KPIs & OBSERVATIONS                                -->
+    <!-- PAGE 1: KPIs FIRST -> INCIDENTS -> MANDATORY TRAINING                 -->
     <!-- ===================================================================== -->
     <div id="page1">
-      <!-- Top KPI Cards -->
+      <!-- Top Summary KPI Cards (KPI First) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Total Incidents</p>
-          <p id="kpiTotalIncidents" class="text-3xl font-bold text-white mt-1">--</p>
-        </div>
         <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
           <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Avg KPI Compliance</p>
           <p id="kpiAvgScore" class="text-3xl font-bold text-emerald-400 mt-1">--%</p>
         </div>
         <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Open Observations(CCTV & Barrier)</p>
+          <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Total Incidents</p>
+          <p id="kpiTotalIncidents" class="text-3xl font-bold text-white mt-1">--</p>
+        </div>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <p class="text-slate-400 text-xs uppercase tracking-wider font-semibold">Open Observations (CCTV & Barrier)</p>
           <p id="kpiOpenObs" class="text-3xl font-bold text-amber-400 mt-1">--</p>
         </div>
         <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
@@ -71,29 +71,14 @@
         </div>
       </div>
 
-      <!-- Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <h2 class="text-base font-semibold mb-4 text-slate-200">Incidents by Type</h2>
-          <div class="h-64 flex justify-center">
-            <canvas id="incidentTypeChart"></canvas>
-          </div>
-        </div>
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <h2 class="text-base font-semibold mb-4 text-slate-200">Incidents by Region</h2>
-          <div class="h-64">
-            <canvas id="incidentRegionChart"></canvas>
-          </div>
-        </div>
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 lg:col-span-2">
-          <h2 class="text-base font-semibold mb-4 text-slate-200">Monthly KPI Compliance Trend (2026)</h2>
-          <div class="h-64">
-            <canvas id="kpiTrendChart"></canvas>
-          </div>
+      <!-- 1. KPI SECTION (Trend Chart + Project KPI Matrix) -->
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 mb-6">
+        <h2 class="text-base font-semibold mb-4 text-slate-200">Monthly KPI Compliance Trend (2026)</h2>
+        <div class="h-64">
+          <canvas id="kpiTrendChart"></canvas>
         </div>
       </div>
 
-      <!-- Project KPI Compliance Table -->
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 mb-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
@@ -134,7 +119,72 @@
         </div>
       </div>
 
-      <!-- Open Observations (Filtered by Region & Month) -->
+      <!-- 2. INCIDENTS SECTION (Charts + Incident Log) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <h2 class="text-base font-semibold mb-4 text-slate-200">Incidents by Type</h2>
+          <div class="h-64 flex justify-center">
+            <canvas id="incidentTypeChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <h2 class="text-base font-semibold mb-4 text-slate-200">Incidents by Region</h2>
+          <div class="h-64">
+            <canvas id="incidentRegionChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
+        <h2 class="text-base font-semibold mb-3 text-slate-200">Incident Log</h2>
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="py-2.5 px-3 whitespace-nowrap">Project / Camp</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Region</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Month</th>
+              <th class="py-2.5 px-3 whitespace-nowrap">Type</th>
+              <th class="py-2.5 px-3">Description of Security Accident</th>
+            </tr>
+          </thead>
+          <tbody id="incidentTable" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+
+      <!-- 3. MANDATORY TRAINING SECTION -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+          <h2 class="text-base font-semibold mb-1 text-slate-200">Mandatory Training Completion</h2>
+          <p id="trainingSummaryText" class="text-xs text-slate-400 mb-4">-- / -- Completed</p>
+          <div class="h-60 flex justify-center">
+            <canvas id="trainingChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 lg:col-span-2 overflow-x-auto">
+          <h2 class="text-base font-semibold mb-3 text-slate-200">Mandatory Training Breakdown by Position</h2>
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+              <tr>
+                <th class="py-2.5 px-3">Position</th>
+                <th class="py-2.5 px-3 text-right">Planned</th>
+                <th class="py-2.5 px-3 text-right">Employees</th>
+                <th class="py-2.5 px-3 text-right">Completed</th>
+                <th class="py-2.5 px-3 text-right">Target</th>
+                <th class="py-2.5 px-3 text-right">Progress</th>
+              </tr>
+            </thead>
+            <tbody id="trainingTable" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: OBSERVATIONS -> SECURITY COMPLIANCE                           -->
+    <!-- ===================================================================== -->
+    <div id="page2" class="hidden">
+      <!-- 1. OPEN SECURITY OBSERVATIONS SECTION -->
       <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto mb-6">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-base font-semibold text-slate-200">Open Security Observations</h2>
@@ -155,30 +205,8 @@
         </table>
       </div>
 
-      <!-- Incident Log -->
-      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 overflow-x-auto">
-        <h2 class="text-base font-semibold mb-3 text-slate-200">Incident Log</h2>
-        <table class="w-full text-left text-sm">
-          <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
-            <tr>
-              <th class="py-2.5 px-3 whitespace-nowrap">Project / Camp</th>
-              <th class="py-2.5 px-3 whitespace-nowrap">Region</th>
-              <th class="py-2.5 px-3 whitespace-nowrap">Month</th>
-              <th class="py-2.5 px-3 whitespace-nowrap">Type</th>
-              <th class="py-2.5 px-3">Description of Security Accident</th>
-            </tr>
-          </thead>
-          <tbody id="incidentTable" class="divide-y divide-slate-800"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- PAGE 2: SECURITY COMPLIANCE & MANDATORY TRAINING                      -->
-    <!-- ===================================================================== -->
-    <div id="page2" class="hidden">
-      <!-- Security Compliance (2026 Assets, Manpower & Resources - Uses Top Region & Month Filters) -->
-      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 mb-6">
+      <!-- 2. SECURITY COMPLIANCE SECTION (2026 Assets, Manpower & Resources) -->
+      <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-semibold text-slate-200">Security Compliance &amp; Resources (2026)</h2>
@@ -229,7 +257,7 @@
           </div>
         </div>
 
-        <!-- Compliance Detailed Table (Includes Region) -->
+        <!-- Compliance Detailed Table -->
         <div class="overflow-x-auto max-h-[28rem] overflow-y-auto">
           <table class="w-full text-left text-xs md:text-sm">
             <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase sticky top-0 bg-slate-900">
@@ -252,34 +280,6 @@
               </tr>
             </thead>
             <tbody id="complianceTable" class="divide-y divide-slate-800"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Mandatory Training Section -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800">
-          <h2 class="text-base font-semibold mb-1 text-slate-200">Mandatory Training Completion</h2>
-          <p id="trainingSummaryText" class="text-xs text-slate-400 mb-4">-- / -- Completed</p>
-          <div class="h-60 flex justify-center">
-            <canvas id="trainingChart"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 lg:col-span-2 overflow-x-auto">
-          <h2 class="text-base font-semibold mb-3 text-slate-200">Mandatory Training Breakdown by Position</h2>
-          <table class="w-full text-left text-sm">
-            <thead class="border-b border-slate-800 text-slate-400 text-xs uppercase">
-              <tr>
-                <th class="py-2.5 px-3">Position</th>
-                <th class="py-2.5 px-3 text-right">Planned</th>
-                <th class="py-2.5 px-3 text-right">Employees</th>
-                <th class="py-2.5 px-3 text-right">Completed</th>
-                <th class="py-2.5 px-3 text-right">Target</th>
-                <th class="py-2.5 px-3 text-right">Progress</th>
-              </tr>
-            </thead>
-            <tbody id="trainingTable" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -317,12 +317,12 @@
         p2.classList.add("hidden");
         btn1.className = "px-4 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow";
         btn2.className = "px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800";
+        renderTraining();
       } else {
         p1.classList.add("hidden");
         p2.classList.remove("hidden");
         btn2.className = "px-4 py-2 rounded-lg text-sm font-semibold transition bg-indigo-600 text-white shadow";
         btn1.className = "px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800";
-        renderTraining();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -464,26 +464,7 @@
       document.getElementById("obsFilterBadge").textContent =
         `Showing: ${reg === "ALL" ? "All Regions" : reg} • ${mon === "ALL" ? "All Months" : mon}`;
 
-      // Filter Incidents
-      const filtered = rawIncidents.filter(r =>
-        (reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase()) &&
-        (mon === "ALL" || getCol(r, "Month").toLowerCase() === mon.toLowerCase())
-      );
-
-      document.getElementById("kpiTotalIncidents").textContent = filtered.length;
-
-      const types = {}, regions = {};
-      filtered.forEach(r => {
-        const t = getCol(r, "Type of Incident") || "Others";
-        const g = getCol(r, "Region") || "Unknown";
-        types[t] = (types[t] || 0) + 1;
-        regions[g] = (regions[g] || 0) + 1;
-      });
-
-      drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
-      drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
-
-      // Filter KPIs & Chart
+      // 1. KPIs & Trend Chart (Page 1)
       const filteredKpis = rawKpis.filter(r => reg === "ALL" || getCol(r, "REGION").toUpperCase() === reg.toUpperCase());
 
       let totalPct = 0, pctCount = 0;
@@ -505,15 +486,44 @@
 
       document.getElementById("kpiAvgScore").textContent = pctCount ? (totalPct / pctCount).toFixed(1) + "%" : "0%";
       drawChart("kpiTrendChart", "line", KPI_MONTH_COLS, monthlyAverages, "Avg Compliance (%)", "#10b981");
-
-      // Render Project KPI Table (Page 1)
       renderProjectKpis();
 
-      // Render Security Compliance & Training (Page 2)
-      renderCompliance();
+      // 2. Incidents (Page 1)
+      const filtered = rawIncidents.filter(r =>
+        (reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase()) &&
+        (mon === "ALL" || getCol(r, "Month").toLowerCase() === mon.toLowerCase())
+      );
+
+      document.getElementById("kpiTotalIncidents").textContent = filtered.length;
+
+      const types = {}, regions = {};
+      filtered.forEach(r => {
+        const t = getCol(r, "Type of Incident") || "Others";
+        const g = getCol(r, "Region") || "Unknown";
+        types[t] = (types[t] || 0) + 1;
+        regions[g] = (regions[g] || 0) + 1;
+      });
+
+      drawChart("incidentTypeChart", "doughnut", Object.keys(types), Object.values(types), "Incidents", ["#ef4444", "#f59e0b", "#3b82f6", "#eab308", "#10b981"]);
+      drawChart("incidentRegionChart", "bar", Object.keys(regions), Object.values(regions), "Incidents", "#6366f1");
+
+      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => {
+        const accDesc = getCol(r, "Description of Security Accident").replace(/\n/g, "<br>");
+        return `
+          <tr class="hover:bg-slate-800/50 align-top">
+            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${getCol(r, "Project / Camps")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Region")}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Month")}</td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${getCol(r, "Type of Incident")}</span></td>
+            <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${accDesc}</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
+
+      // 3. Mandatory Training (Page 1)
       renderTraining();
 
-      // Filter Observations by Region & Month (Page 1)
+      // 4. Observations (Page 2)
       const filteredObs = rawObservations.filter(r => {
         const matchReg = reg === "ALL" || getCol(r, "Region").toUpperCase() === reg.toUpperCase();
         const obsMonth = dateToMonthYear(getCol(r, "Date"));
@@ -542,19 +552,8 @@
         `;
       }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No open observations match filter</td></tr>';
 
-      // Incident Log Table (Page 1)
-      document.getElementById("incidentTable").innerHTML = filtered.slice(0, 25).map(r => {
-        const accDesc = getCol(r, "Description of Security Accident").replace(/\n/g, "<br>");
-        return `
-          <tr class="hover:bg-slate-800/50 align-top">
-            <td class="py-3 px-3 font-medium text-slate-200 whitespace-nowrap">${getCol(r, "Project / Camps")}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Region")}</td>
-            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${getCol(r, "Month")}</td>
-            <td class="py-3 px-3 whitespace-nowrap"><span class="bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded text-xs">${getCol(r, "Type of Incident")}</span></td>
-            <td class="py-3 px-3 text-slate-300 max-w-xl leading-relaxed" dir="auto">${accDesc}</td>
-          </tr>
-        `;
-      }).join("") || '<tr><td colspan="5" class="py-4 text-center text-slate-500">No incidents match filter</td></tr>';
+      // 5. Security Compliance (Page 2)
+      renderCompliance();
     }
 
     function renderProjectKpis() {
@@ -613,6 +612,50 @@
       }).join("") || '<tr><td colspan="15" class="py-4 text-center text-slate-500">No projects match filter</td></tr>';
     }
 
+    function renderTraining() {
+      let totalCompleted = 0;
+      let totalTarget = 0;
+
+      document.getElementById("trainingTable").innerHTML = rawTraining.map(r => {
+        const pos = getCol(r, "Position");
+        const planned = parseNum(getCol(r, "Training Planned"));
+        const emp = parseNum(getCol(r, "No. of Employee") || getCol(r, "No . of Employee"));
+        const completed = parseNum(getCol(r, "Training Completed"));
+        const target = parseNum(getCol(r, "Target"));
+
+        totalCompleted += completed;
+        totalTarget += target;
+
+        const pct = target > 0 ? ((completed / target) * 100).toFixed(1) : "0.0";
+        return `
+          <tr class="hover:bg-slate-800/50">
+            <td class="py-2.5 px-3 font-medium text-slate-200">${pos}</td>
+            <td class="py-2.5 px-3 text-right text-slate-400">${planned.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-400">${emp.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-emerald-400 font-medium">${completed.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${target.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-slate-300">${pct}%</td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No training data</td></tr>';
+
+      const pending = Math.max(0, totalTarget - totalCompleted);
+      const compPct = totalTarget > 0 ? ((totalCompleted / totalTarget) * 100).toFixed(1) : 0;
+      const pendPct = totalTarget > 0 ? ((pending / totalTarget) * 100).toFixed(1) : 0;
+
+      document.getElementById("trainingSummaryText").textContent =
+        `${totalCompleted.toLocaleString()} of ${totalTarget.toLocaleString()} trainings completed`;
+
+      drawChart(
+        "trainingChart",
+        "doughnut",
+        [`Complete (${compPct}%)`, `Pending (${pendPct}%)`],
+        [totalCompleted, pending],
+        "Trainings",
+        ["#15803d", "#64748b"]
+      );
+    }
+
     function renderCompliance() {
       const reg = document.getElementById("regionFilter").value.trim();
       const mon = document.getElementById("monthFilter").value.trim();
@@ -622,7 +665,7 @@
         const name = getColPrefix(r, "Cost Center/Project Name");
         if (!name) return false;
         const reported = getColPrefix(r, "Month Reported");
-        if (!reported.includes("2026")) return false; // Exclude 2025 records
+        if (!reported.includes("2026")) return false;
         const rowReg = getColPrefix(r, "Region");
         const matchReg = reg === "ALL" || rowReg.toUpperCase() === reg.toUpperCase();
         const matchMon = mon === "ALL" || reported.toLowerCase() === mon.toLowerCase();
@@ -693,50 +736,6 @@
       document.getElementById("compComms").textContent = totComms.toLocaleString();
       document.getElementById("compNpStaff").textContent = totNp.toLocaleString();
       document.getElementById("compProviders").textContent = totProv.toLocaleString();
-    }
-
-    function renderTraining() {
-      let totalCompleted = 0;
-      let totalTarget = 0;
-
-      document.getElementById("trainingTable").innerHTML = rawTraining.map(r => {
-        const pos = getCol(r, "Position");
-        const planned = parseNum(getCol(r, "Training Planned"));
-        const emp = parseNum(getCol(r, "No. of Employee") || getCol(r, "No . of Employee"));
-        const completed = parseNum(getCol(r, "Training Completed"));
-        const target = parseNum(getCol(r, "Target"));
-
-        totalCompleted += completed;
-        totalTarget += target;
-
-        const pct = target > 0 ? ((completed / target) * 100).toFixed(1) : "0.0";
-        return `
-          <tr class="hover:bg-slate-800/50">
-            <td class="py-2.5 px-3 font-medium text-slate-200">${pos}</td>
-            <td class="py-2.5 px-3 text-right text-slate-400">${planned.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right text-slate-400">${emp.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right text-emerald-400 font-medium">${completed.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right text-slate-300">${target.toLocaleString()}</td>
-            <td class="py-2.5 px-3 text-right text-slate-300">${pct}%</td>
-          </tr>
-        `;
-      }).join("") || '<tr><td colspan="6" class="py-4 text-center text-slate-500">No training data</td></tr>';
-
-      const pending = Math.max(0, totalTarget - totalCompleted);
-      const compPct = totalTarget > 0 ? ((totalCompleted / totalTarget) * 100).toFixed(1) : 0;
-      const pendPct = totalTarget > 0 ? ((pending / totalTarget) * 100).toFixed(1) : 0;
-
-      document.getElementById("trainingSummaryText").textContent =
-        `${totalCompleted.toLocaleString()} of ${totalTarget.toLocaleString()} trainings completed`;
-
-      drawChart(
-        "trainingChart",
-        "doughnut",
-        [`Complete (${compPct}%)`, `Pending (${pendPct}%)`],
-        [totalCompleted, pending],
-        "Trainings",
-        ["#15803d", "#64748b"]
-      );
     }
 
     function drawChart(id, type, labels, data, label, colors) {
