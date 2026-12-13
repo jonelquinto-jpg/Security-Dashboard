@@ -675,11 +675,14 @@
 
       let totGates = 0, totOldGH = 0, totNewGH = 0, totNonElec = 0, totElec = 0;
       let totCameras = 0, totPatrol = 0, totComms = 0, totNp = 0, totProv = 0;
+      const distinctMonths = new Set();
 
       document.getElementById("complianceTable").innerHTML = rows.map(r => {
         const name = getColPrefix(r, "Cost Center/Project Name");
         const rowReg = getColPrefix(r, "Region");
         const reported = getColPrefix(r, "Month Reported");
+        if (reported) distinctMonths.add(reported.toLowerCase());
+
         const gates = parseNum(getColPrefix(r, "Number of Gates"));
         const oldGH = parseNum(getColPrefix(r, "Number of Old Guard House"));
         const newGH = parseNum(getColPrefix(r, "Number of New Guard House"));
@@ -725,17 +728,27 @@
         `;
       }).join("") || '<tr><td colspan="15" class="py-4 text-center text-slate-500">No 2026 security compliance records match filter</td></tr>';
 
-      document.getElementById("complianceSubtitle").textContent =
-        `Showing ${rows.length} 2026 record${rows.length === 1 ? "" : "s"} • ${reg === "ALL" ? "All Regions" : reg} • ${mon === "ALL" ? "All Months" : mon}`;
+      // When "All Months" is selected, divide by number of reported months for monthly average;
+      // when a specific month is selected, divisor is 1 (exact sum).
+      const isAllMonths = mon === "ALL";
+      const divisor = isAllMonths ? Math.max(1, distinctMonths.size) : 1;
+      const calcStat = (total) => Math.round(total / divisor).toLocaleString();
 
-      document.getElementById("compGates").textContent = totGates.toLocaleString();
-      document.getElementById("compGuardHouses").textContent = (totOldGH + totNewGH).toLocaleString();
-      document.getElementById("compBarriers").textContent = (totNonElec + totElec).toLocaleString();
-      document.getElementById("compCameras").textContent = totCameras.toLocaleString();
-      document.getElementById("compPatrolCars").textContent = totPatrol.toLocaleString();
-      document.getElementById("compComms").textContent = totComms.toLocaleString();
-      document.getElementById("compNpStaff").textContent = totNp.toLocaleString();
-      document.getElementById("compProviders").textContent = totProv.toLocaleString();
+      const modeLabel = isAllMonths
+        ? `Monthly Average across ${distinctMonths.size} month${distinctMonths.size === 1 ? "" : "s"}`
+        : "Monthly Total";
+
+      document.getElementById("complianceSubtitle").textContent =
+        `Showing ${rows.length} 2026 record${rows.length === 1 ? "" : "s"} • ${reg === "ALL" ? "All Regions" : reg} • ${isAllMonths ? "All Months" : mon} (${modeLabel})`;
+
+      document.getElementById("compGates").textContent = calcStat(totGates);
+      document.getElementById("compGuardHouses").textContent = calcStat(totOldGH + totNewGH);
+      document.getElementById("compBarriers").textContent = calcStat(totNonElec + totElec);
+      document.getElementById("compCameras").textContent = calcStat(totCameras);
+      document.getElementById("compPatrolCars").textContent = calcStat(totPatrol);
+      document.getElementById("compComms").textContent = calcStat(totComms);
+      document.getElementById("compNpStaff").textContent = calcStat(totNp);
+      document.getElementById("compProviders").textContent = calcStat(totProv);
     }
 
     function drawChart(id, type, labels, data, label, colors) {
